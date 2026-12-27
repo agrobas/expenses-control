@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Expenses">
+<meta name="theme-color" content="#f7e8ee">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Expenses Control</title>
+<style>
+:root{--bg:#fbf8f9;--fg:#2b2628;--muted:#7d7377;--line:#ebe3e6;--grey:#f2eef0;--pink:#d9668f;--pink-soft:#f9e6ee;--pink-line:#eab3c7;--warn:#b25b00;--r:14px;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1a1c;--fg:#f2ecef;--muted:#a99fa4;--line:#3a3337;--grey:#2a2528;--pink:#e889ab;--pink-soft:#3b2730;--pink-line:#7a4559}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;-webkit-text-size-adjust:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:28px;margin:0;display:flex;align-items:center;gap:10px}
+h1::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--pink);flex:none}
+h2{font-size:18px;font-weight:600;margin:0}
+p{margin:0}
+.muted{color:var(--muted);font-size:13px}
+.head{display:flex;flex-direction:column;gap:6px}
+.meta{display:flex;flex-direction:column;gap:2px}
+.meta p{color:var(--muted);font-size:12px;font-style:italic;line-height:1.4}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:var(--grey);border:1px solid transparent;border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:4px}
+.card h3{margin:0;font-size:13px;color:var(--muted);font-weight:600}
+.card.total{background:var(--pink-soft);border-color:var(--pink-line)}
+.card.total h3{color:var(--pink)}
+.big{font-family:Georgia,"Times New Roman",serif;font-size:28px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px;overflow-x:auto}
+.tab{appearance:none;background:var(--grey);border:1px solid transparent;border-radius:999px;padding:9px 18px;font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab.main{border-color:var(--pink-line);color:var(--pink)}
+.tab.on{background:var(--fg);color:var(--bg);font-weight:600}
+.tab.main.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.panel{display:flex;flex-direction:column;gap:22px}
+.sec{display:flex;flex-direction:column;gap:8px}
+.tw{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;background:var(--grey);border-bottom:1px solid var(--line);padding:9px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:7px 10px;white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+td.wrap{white-space:normal;min-width:220px}
+.n{text-align:right}
+tfoot td{font-weight:600;background:var(--pink-soft);border-top:1px solid var(--pink-line);border-bottom:none}
+.btn{appearance:none;background:none;border:1px solid var(--pink-line);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;color:var(--pink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--pink-soft)}
+.btn.solid{background:var(--pink);border-color:var(--pink);color:#fff;font-size:15px;padding:10px 18px}
+.btn:disabled{opacity:.5;cursor:default}
+.link{appearance:none;background:none;border:none;padding:0;font:inherit;font-size:13px;color:var(--pink);text-decoration:underline;cursor:pointer}
+select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+label.f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.login{max-width:360px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px}
+.login input{width:100%;font-size:17px;padding:12px}
+.err{color:var(--warn);font-size:13px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="v-login" class="login" hidden>
+    <h1>Expenses Control</h1>
+    <p class="muted">Sign in with your Kaizen email. You'll get a one-time code.</p>
+    <form id="f-email" class="row" style="flex-direction:column;align-items:stretch;gap:10px">
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@kaizen.com" required>
+      <button class="btn solid" type="submit">Send code</button>
+    </form>
+    <form id="f-code" hidden class="row" style="flex-direction:column;align-items:stretch;gap:10px">
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from the email" required>
+      <button class="btn solid" type="submit">Sign in</button>
+      <button class="link" type="button" id="back">Use another email</button>
+    </form>
+    <p class="err" id="login-err" hidden></p>
+  </div>
+
+  <div id="v-app" hidden style="display:flex;flex-direction:column;gap:22px">
+    <header class="head">
+      <h1>Expenses Control</h1>
+      <p>Next payment: <b id="next-pay">—</b>.</p>
+      <div class="meta">
+        <p>Payments are on the 5th and 20th. Anything sent on a payment day goes into the next period.</p>
+        <p>Expenses read on <span id="read-exp">—</span> (Doha)</p>
+        <p>Email read on <span id="read-mail">—</span> (Doha)</p>
+        <p>Updates every hour from 8 a.m. to 9 p.m.</p>
+      </div>
+      <div class="row"><button class="link" id="logout" type="button">Sign out</button></div>
+      <p class="err" id="app-err" hidden></p>
+    </header>
+
+    <div class="cards">
+      <div class="card" data-show="sub"><h3>Sent since <span class="d-last">—</span></h3><div class="big" id="k-act">—</div><p class="muted"><span id="k-act-n">—</span> expenses · paid on <span class="d-next">—</span></p></div>
+      <div class="card" data-show="sub"><h3>Pending from previous periods</h3><div class="big" id="k-prev">—</div><p class="muted"><span id="k-prev-n">—</span> expenses sent before <span class="d-last">—</span></p></div>
+      <div class="card total" data-show="sub"><h3>Total pending</h3><div class="big" id="k-pend">—</div><p class="muted">In progress <span id="k-curso">—</span> · Being claimed <span id="k-recl">—</span></p></div>
+      <div class="card total" data-show="pay" hidden><h3>Paid on <span class="d-pago">—</span></h3><div class="big" id="k-paid">—</div><p class="muted"><span id="k-paid-n">—</span> expenses</p></div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab main" role="tab" data-tab="sub">Submissions Tracking</button>
+      <button class="tab" role="tab" data-tab="pay">Payment Tracking</button>
+    </div>
+
+    <div class="panel" id="p-sub">
+      <section class="sec">
+        <h2>Sent since <span class="d-last">—</span></h2>
+        <p class="muted">Paid on <span class="d-next">—</span>; anything you send that day goes into the next period. If your email says “Amount: …” and Expenses has a different amount, the email amount is used.</p>
+        <div class="tw"><table><thead><tr><th>ID</th><th>Sent</th><th>Status</th><th>Type</th><th>Project</th><th class="n">Amount</th><th class="n">QAR</th></tr></thead><tbody id="t-act"></tbody><tfoot><tr><td colspan="6">Total (<span id="t-act-n">—</span> expenses)</td><td class="n" id="t-act-q">—</td></tr></tfoot></table></div>
+      </section>
+      <section class="sec">
+        <h2>Unpaid from previous periods</h2>
+        <p class="muted">Sent before <span class="d-last">—</span> and still not paid. Rejected, deleted or duplicate expenses stay here until you press “Hide”.</p>
+        <div class="tw"><table><thead><tr><th>ID</th><th>Period</th><th>Sent</th><th>Status</th><th>Type</th><th>Project</th><th class="n">Amount</th><th class="n">QAR</th><th></th></tr></thead><tbody id="t-prev"></tbody><tfoot><tr><td colspan="7">Total (<span id="t-prev-n">—</span> expenses)</td><td class="n" id="t-prev-q">—</td><td></td></tr></tfoot></table></div>
+        <p class="muted" id="ocultos" hidden><span id="ocultos-n">0</span> hidden · <button class="link" id="restore-g" type="button">Show them again</button></p>
+      </section>
+      <section class="sec">
+        <h2>Email vs Expenses</h2>
+        <label class="f">Submission period <select id="sel-periodo"></select></label>
+        <p><span id="e-n">—</span> receipts for <span id="e-mail">—</span> QAR by email, against <span id="e-exp">—</span> QAR in Expenses (difference <span id="e-diff">—</span>).</p>
+        <p class="muted">Receipts with a note (just reminders: press “Seen” and the note goes away):</p>
+        <div class="tw"><table><thead><tr><th>Sent</th><th>Subject</th><th class="n">Amount</th><th class="n">QAR</th><th>Expense</th><th>Note</th><th></th></tr></thead><tbody id="t-notas"></tbody></table></div>
+        <p class="muted" id="vistas" hidden><span id="vistas-n">0</span> notes marked as seen · <button class="link" id="restore" type="button">Show them again</button></p>
+      </section>
+    </div>
+
+    <div class="panel" id="p-pay" hidden>
+      <section class="sec">
+        <h2>Paid on <span class="d-pago">—</span></h2>
+        <label class="f">Payment date <select id="sel-pago"></select></label>
+        <div class="tw"><table><thead><tr><th>From</th><th>Sent in</th><th class="n">Expenses</th><th class="n">QAR</th></tr></thead><tbody id="t-pagos"></tbody><tfoot><tr><td colspan="2">Total</td><td class="n" id="t-pagos-n">—</td><td class="n" id="t-pagos-q">—</td></tr></tfoot></table></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+
+const SUPABASE_URL = 'https://qmaypgaghqzmpngfpkgj.supabase.co';
+const PUBLISHABLE_KEY = 'sb_publishable_ijK7Zbnz7SJU_nU1K95bZQ_dEPufAFv';
+const ALLOWED = ['agrobas@kaizen.com'];
+const TZ = 'Asia/Qatar';
+const sb = createClient(SUPABASE_URL, PUBLISHABLE_KEY);
+
+const $ = (id) => document.getElementById(id);
+const isAllowed = (e) => { e = (e || '').toLowerCase(); return ALLOWED.some((a) => a.includes('@') ? a === e : e.endsWith('@' + a)); };
+
+// ---------- dates & helpers ----------
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+const parts = (s) => s.split('-').map(Number);
+const closeOnOrBefore = (s) => { const [y, m, d] = parts(s); return d >= 20 ? iso(y, m, 20) : d >= 5 ? iso(y, m, 5) : iso(y, m - 1, 20); };
+const nextClose = (c) => { const [y, m, d] = parts(c); return d === 5 ? iso(y, m, 20) : iso(y, m + 1, 5); };
+const prevClose = (c) => { const [y, m, d] = parts(c); return d === 20 ? iso(y, m, 5) : iso(y, m - 1, 20); };
+const dayBefore = (s) => { const [y, m, d] = parts(s); return iso(y, m, d - 1); };
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const dm = (s) => { if (!s) return '—'; const [, m, d] = parts(s); return pad(d) + '/' + pad(m); };
+const dmy = (s) => { if (!s) return '—'; const [y, m, d] = parts(s); return pad(d) + '/' + pad(m) + '/' + y; };
+// timestamp -> "24/11/2026 at 22:17" in Doha time
+const stamp = (ts) => {
+  if (!ts) return '';
+  const d = new Date(ts); if (isNaN(d)) return '';
+  const day = d.toLocaleDateString('en-CA', { timeZone: TZ });
+  const hm = d.toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+  return dmy(day) + ' at ' + hm;
+};
+const tramo = (a) => dm(a) + '–' + dm(dayBefore(nextClose(a)));
+const origen = (e) => tramo(closeOnOrBefore(e));
+const money = (v) => v == null ? '—' : Number(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const malo = (e) => /^(deleted|duplicate)$/i.test(e || '') || /reject/i.test(e || '');
+const kG = (id) => 'gasto-' + String(id);
+const r2 = (x) => Math.round(x * 100) / 100;
+const sum = (a) => r2(a.reduce((s, r) => s + Number(r.qar || 0), 0));
+const toRows = (o) => (o && Array.isArray(o.rows) && Array.isArray(o.cols)) ? o.rows.map((r) => Object.fromEntries(o.cols.map((c, i) => [c, r[i]]))) : [];
+const clave = (r) => [r.fecha, r.asunto, r.importe == null ? 'x' : r.importe, r.moneda || '', r.id_expenses || ''].join('_').replace(/[^A-Za-z0-9_.-]/g, '-').slice(0, 180);
+const setText = (sel, v) => document.querySelectorAll(sel).forEach((el) => { el.textContent = v; });
+
+// ---------- state ----------
+const S = { gastos: [], gMeta: {}, gUpd: null, tickets: [], tMeta: {}, seen: new Set(), tab: 'sub', pago: null, periodo: null };
+
+function fillTable(tbody, rows, cols) {
+  tbody.replaceChildren();
+  if (!rows.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = cols.length; td.textContent = 'Nothing here.'; td.className = 'muted'; tr.appendChild(td); tbody.appendChild(tr); return; }
+  rows.forEach((row) => {
+    const tr = document.createElement('tr');
+    cols.forEach(([k, t, l]) => {
+      const td = document.createElement('td');
+      const v = row[k];
+      if (t === 'btn') { td.className = 'n'; if (v != null) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = l || 'Seen'; b.onclick = () => markSeen(v, b); td.appendChild(b); } }
+      else if (t === 'money') { td.className = 'n'; td.textContent = money(v); }
+      else if (t === 'int') { td.className = 'n'; td.textContent = String(v); }
+      else if (t === 'date') td.textContent = dmy(v);
+      else if (t === 'wrap') { td.className = 'wrap'; td.textContent = v == null ? '' : String(v); }
+      else td.textContent = v == null ? '' : String(v);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function render() {
+  const T = S.tickets;
+  // Where the email gave an Amount different from Expenses, pending figures use the email amount.
+  const ov = new Map(); T.forEach((t) => { if (t.id_expenses && t.importe != null) ov.set(String(t.id_expenses), t); });
+  const G = S.gastos.map((g) => { const t = ov.get(String(g.id)); return (!g.cierre && t && t.moneda === g.moneda && g.importe && Number(t.importe) !== Number(g.importe)) ? { ...g, importe: Number(t.importe), qar: r2(g.qar * Number(t.importe) / g.importe), orig: g.importe } : g; });
+  const last = closeOnOrBefore(today()), prev = prevClose(last), next = nextClose(last);
+  setText('.d-last', dmy(last)); setText('.d-next', dmy(next)); $('next-pay').textContent = dmy(next);
+  $('read-exp').textContent = stamp(S.gUpd) || dmy(String(S.gMeta.actualizado || '').slice(0, 10) || null);
+  const [ld, lh] = String(S.tMeta.leido || '').split('T');
+  $('read-mail').textContent = ld ? dmy(ld) + (lh ? ' at ' + lh.slice(0, 5) : '') : '—';
+
+  // pending
+  const sinCierre = G.filter((r) => !r.cierre);
+  const curso = sinCierre.filter((r) => !malo(r.estado));
+  // Rejected, deleted or duplicate (closed or not), sent since the data starts: they stay until you press "Hide".
+  const noPag = G.filter((r) => malo(r.estado) && r.envio >= (S.gMeta.desde || prev));
+  const recl = noPag.filter((r) => !S.seen.has(kG(r.id)));
+  const reclOcultos = noPag.filter((r) => S.seen.has(kG(r.id)));
+  const pend = curso.concat(recl);
+  const previos = pend.filter((r) => r.envio < last).sort((a, b) => (a.envio < b.envio ? 1 : -1));
+  const act = G.filter((r) => r.envio >= last).sort((a, b) => (a.envio < b.envio ? 1 : -1));
+  const fmt = (r) => ({ ...r, periodo: origen(r.envio), hide: malo(r.estado) ? kG(r.id) : null, importeTxt: money(r.importe) + ' ' + r.moneda + (r.orig != null ? ' (Expenses: ' + money(r.orig) + ')' : '') });
+  $('k-act').textContent = money(sum(act)); $('k-act-n').textContent = act.length;
+  $('k-prev').textContent = money(sum(previos)); $('k-prev-n').textContent = previos.length;
+  $('k-pend').textContent = money(sum(pend)); $('k-curso').textContent = money(sum(curso)); $('k-recl').textContent = money(sum(recl));
+  fillTable($('t-act'), act.map(fmt), [['id'], ['envio', 'date'], ['estado'], ['tipo'], ['proyecto'], ['importeTxt'], ['qar', 'money']]);
+  $('t-act-n').textContent = act.length; $('t-act-q').textContent = money(sum(act));
+  fillTable($('t-prev'), previos.map(fmt), [['id'], ['periodo'], ['envio', 'date'], ['estado'], ['tipo'], ['proyecto'], ['importeTxt'], ['qar', 'money'], ['hide', 'btn', 'Hide']]);
+  $('t-prev-n').textContent = previos.length; $('t-prev-q').textContent = money(sum(previos));
+  $('ocultos').hidden = !reclOcultos.length; $('ocultos-n').textContent = reclOcultos.length;
+  $('restore-g').onclick = () => restoreSeen(reclOcultos.map((r) => kG(r.id)));
+
+  // email vs expenses
+  const desde = S.tMeta.desde || prev;
+  const starts = []; for (let s = closeOnOrBefore(desde), i = 0; s <= last && i < 50; i++, s = nextClose(s)) starts.push(s);
+  if (!S.periodo || !starts.includes(S.periodo)) S.periodo = last;
+  const sp = $('sel-periodo'); sp.replaceChildren(...starts.slice().reverse().map((a) => new Option(tramo(a) + (a === last ? ' (current)' : a === prev ? ' (last)' : ''), a))); sp.value = S.periodo;
+  const a = S.periodo, b = nextClose(a);
+  const t = T.filter((r) => r.fecha >= a && r.fecha < b), e = S.gastos.filter((r) => r.envio >= a && r.envio < b);
+  const qe = sum(t), qx = sum(e), diff = r2(qe - qx);
+  $('e-n').textContent = t.length; $('e-mail').textContent = money(qe); $('e-exp').textContent = money(qx); $('e-diff').textContent = (diff > 0 ? '+' : '') + money(diff);
+  const conNota = t.filter((r) => r.nota || !r.id_expenses).map((r, i) => ({ ...r, importeTxt: r.importe == null ? '—' : money(r.importe) + ' ' + r.moneda, ref: r.id_expenses || ('no expense ' + (i + 1)), clave: clave(r) }));
+  const visibles = conNota.filter((r) => !S.seen.has(r.clave)), ocultas = conNota.filter((r) => S.seen.has(r.clave));
+  fillTable($('t-notas'), visibles, [['fecha', 'date'], ['asunto'], ['importeTxt'], ['qar', 'money'], ['ref'], ['nota', 'wrap'], ['clave', 'btn']]);
+  $('vistas').hidden = !ocultas.length; $('vistas-n').textContent = ocultas.length;
+  $('restore').onclick = () => restoreSeen(ocultas.map((r) => r.clave));
+
+  // payments
+  const fechas = Array.from(new Set(G.filter((r) => !malo(r.estado)).map((r) => r.cierre).filter(Boolean))).sort().reverse();
+  if (!S.pago || !fechas.includes(S.pago)) S.pago = fechas.includes(last) ? last : (fechas[0] || last);
+  const pg = $('sel-pago'); pg.replaceChildren(...fechas.map((f) => new Option(dmy(f), f))); pg.value = S.pago;
+  const p = S.pago, pp = prevClose(p);
+  const paid = G.filter((r) => r.cierre === p && !malo(r.estado));
+  const del = paid.filter((r) => r.envio >= pp && r.envio < p), otros = paid.filter((r) => !(r.envio >= pp && r.envio < p));
+  setText('.d-pago', dmy(p)); $('k-paid').textContent = money(sum(paid)); $('k-paid-n').textContent = paid.length;
+  fillTable($('t-pagos'), [
+    { origen: 'Last period', periodo: tramo(pp), n: del.length, qar: sum(del) },
+    { origen: 'Other periods', periodo: otros.length ? Array.from(new Set(otros.map((r) => origen(r.envio)))).join(', ') : '—', n: otros.length, qar: sum(otros) }
+  ], [['origen'], ['periodo'], ['n', 'int'], ['qar', 'money']]);
+  $('t-pagos-n').textContent = paid.length; $('t-pagos-q').textContent = money(sum(paid));
+}
+
+function showTab(tab) {
+  S.tab = tab;
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $('p-sub').hidden = tab !== 'sub'; $('p-pay').hidden = tab !== 'pay';
+  document.querySelectorAll('[data-show]').forEach((c) => { c.hidden = c.dataset.show !== tab; });
+}
+
+function appError(msg) { $('app-err').hidden = !msg; $('app-err').textContent = msg || ''; }
+
+let loading = false;
+async function load() {
+  if (loading) return; loading = true;
+  appError('');
+  try {
+    const [{ data: ds, error: e1 }, { data: seen, error: e2 }] = await Promise.all([
+      sb.from('expenses_ainhoa_datasets').select('id,data,updated_at'),
+      sb.from('expenses_ainhoa_seen').select('clave')
+    ]);
+    if (e1) throw e1;
+    const by = Object.fromEntries((ds || []).map((d) => [d.id, d.data]));
+    const gRow = (ds || []).find((d) => d.id === 'gastos');
+    S.gastos = toRows(by.gastos); S.gMeta = by.gastos || {}; S.gUpd = gRow ? gRow.updated_at : null;
+    S.tickets = toRows(by.tickets); S.tMeta = by.tickets || {};
+    S.seen = new Set(e2 ? [] : (seen || []).map((s) => s.clave));
+    render();
+  } catch (err) { appError('Couldn’t load the data. Close and open the app again, or sign in again.'); }
+  loading = false;
+}
+
+async function markSeen(k, btn) {
+  btn.disabled = true;
+  const { error } = await sb.from('expenses_ainhoa_seen').insert({ clave: k });
+  if (error && error.code !== '23505') { appError('That change couldn’t be saved.'); btn.disabled = false; return; }
+  S.seen.add(k); render();
+}
+async function restoreSeen(keys) {
+  if (!keys.length) return;
+  const { error } = await sb.from('expenses_ainhoa_seen').delete().in('clave', keys);
+  if (error) { appError('That change couldn’t be saved.'); return; }
+  keys.forEach((k) => S.seen.delete(k)); render();
+}
+
+// ---------- auth ----------
+function showLogin(msg) {
+  $('v-app').hidden = true; $('v-login').hidden = false;
+  $('login-err').hidden = !msg; $('login-err').textContent = msg || '';
+}
+async function enter(session) {
+  if (!session) return showLogin();
+  if (!isAllowed(session.user && session.user.email)) { await sb.auth.signOut(); return showLogin('This app is private. That email doesn’t have access.'); }
+  $('v-login').hidden = true; $('v-app').hidden = false;
+  showTab(S.tab); load();
+}
+$('f-email').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const email = $('email').value.trim().toLowerCase();
+  if (!isAllowed(email)) return showLogin('This app is private. That email doesn’t have access.');
+  const btn = ev.submitter; if (btn) btn.disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+  if (btn) btn.disabled = false;
+  if (error) return showLogin('Couldn’t send the code. Try again in a minute.');
+  $('f-email').hidden = true; $('f-code').hidden = false; showLogin(''); $('code').focus();
+});
+$('f-code').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const { data, error } = await sb.auth.verifyOtp({ email: $('email').value.trim().toLowerCase(), token: $('code').value.trim(), type: 'email' });
+  if (error) return showLogin('That code didn’t work. Check it or ask for a new one.');
+  enter(data.session);
+});
+$('back').onclick = () => { $('f-code').hidden = true; $('f-email').hidden = false; showLogin(''); };
+$('logout').onclick = async () => { await sb.auth.signOut(); showLogin(); };
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('sel-periodo').onchange = (e) => { S.periodo = e.target.value; render(); };
+$('sel-pago').onchange = (e) => { S.pago = e.target.value; render(); };
+// The app fetches the latest saved data by itself: when opened, when you come back to it, and every 5 minutes while it's open.
+const appOpen = () => document.visibilityState === 'visible' && !$('v-app').hidden;
+document.addEventListener('visibilitychange', () => { if (appOpen()) load(); });
+setInterval(() => { if (appOpen()) load(); }, 5 * 60 * 1000);
+
+const { data: { session } } = await sb.auth.getSession();
+enter(session);
+</script>
+</body>
+</html>
