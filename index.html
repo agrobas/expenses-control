@@ -329,7 +329,9 @@ $('f-email').addEventListener('submit', async (ev) => {
 });
 $('f-code').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const v = $('code').value.trim();
+  let v = $('code').value.trim();
+  const sl = v.match(/[?&]url=([^&\s]+)/);
+  if (sl) { try { v = decodeURIComponent(sl[1]); } catch (e) {} }
   let res;
   const m = v.match(/[?&]token=([^&#\s]+)/);
   if (m) {
