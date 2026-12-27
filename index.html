@@ -65,13 +65,14 @@ label.f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;co
 
   <div id="v-login" class="login" hidden>
     <h1>Expenses Control</h1>
-    <p class="muted">Sign in with your Kaizen email. You'll get a one-time code.</p>
+    <p class="muted">Sign in with your Kaizen email. You'll get an email with a sign-in link.</p>
     <form id="f-email" class="row" style="flex-direction:column;align-items:stretch;gap:10px">
       <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@kaizen.com" required>
-      <button class="btn solid" type="submit">Send code</button>
+      <button class="btn solid" type="submit">Send link</button>
     </form>
     <form id="f-code" hidden class="row" style="flex-direction:column;align-items:stretch;gap:10px">
-      <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from the email" required>
+      <p class="muted" style="margin:0">Tap the link in the email, or copy it and paste it here.</p>
+      <input id="code" autocomplete="one-time-code" placeholder="Paste the link (or the code) from the email" required>
       <button class="btn solid" type="submit">Sign in</button>
       <button class="link" type="button" id="back">Use another email</button>
     </form>
@@ -328,8 +329,18 @@ $('f-email').addEventListener('submit', async (ev) => {
 });
 $('f-code').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const { data, error } = await sb.auth.verifyOtp({ email: $('email').value.trim().toLowerCase(), token: $('code').value.trim(), type: 'email' });
-  if (error) return showLogin('That code didn’t work. Check it or ask for a new one.');
+  const v = $('code').value.trim();
+  let res;
+  const m = v.match(/[?&]token=([^&#\s]+)/);
+  if (m) {
+    const t = (v.match(/[?&]type=([^&#\s]+)/) || [])[1] || 'magiclink';
+    res = await sb.auth.verifyOtp({ token_hash: decodeURIComponent(m[1]), type: t === 'signup' ? 'signup' : 'magiclink' });
+    if (res.error && t !== 'email') res = await sb.auth.verifyOtp({ token_hash: decodeURIComponent(m[1]), type: 'email' });
+  } else {
+    res = await sb.auth.verifyOtp({ email: $('email').value.trim().toLowerCase(), token: v, type: 'email' });
+  }
+  const { data, error } = res;
+  if (error) return showLogin('That link or code didn’t work. Ask for a new one.');
   enter(data.session);
 });
 $('back').onclick = () => { $('f-code').hidden = true; $('f-email').hidden = false; showLogin(''); };
@@ -343,6 +354,7 @@ document.addEventListener('visibilitychange', () => { if (appOpen()) load(); });
 setInterval(() => { if (appOpen()) load(); }, 5 * 60 * 1000);
 
 const { data: { session } } = await sb.auth.getSession();
+if (location.hash.includes('access_token') || location.hash.includes('error')) history.replaceState(null, '', location.pathname);
 enter(session);
 </script>
 </body>
